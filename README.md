@@ -1,24 +1,53 @@
 # Dinâmica Imóveis
 
-Protótipo de site imobiliário em português do Brasil, voltado à compra e ao aluguel de imóveis em Duque de Caxias (RJ). O projeto oferece busca por imóveis, fichas de anúncios, solicitação de visitas e atendimento pelo WhatsApp.
+Protótipo do site da Dinâmica Imóveis para compra e aluguel de imóveis em Duque de Caxias (RJ). O site é em português do Brasil e usa Astro, TypeScript e CSS.
 
-## Escopo do protótipo
+**Estado do projeto.** O catálogo e as fotos são demonstrativos. A publicação para atendimento comercial depende de anúncios aprovados e da configuração do domínio público.
 
-- **Início** — busca, imóveis em destaque e caminhos para comprar, alugar ou anunciar.
-- **Propriedades** — catálogo com filtros por finalidade, localidade, tipo e faixa de preço. Cada anúncio tem uma ficha própria.
-- **Serviços** — atendimento imobiliário e seção “Anuncie seu imóvel”.
-- **Sobre** — apresentação da empresa e da sua atuação em Duque de Caxias.
-- **Contato** — acesso aos canais oficiais.
+## Como rodar localmente
+
+Com Node.js 24 e npm instalados, clone o repositório e inicie o servidor de desenvolvimento.
+
+```sh
+git clone https://github.com/vtoribeiro/dinamica-imoveis-site.git
+cd dinamica-imoveis-site
+npm ci
+npm run dev
+```
+
+Abra o endereço exibido no terminal, normalmente `http://localhost:4321`.
+
+## O que você encontra no site
+
+- **Início** — busca rápida, carrossel manual de destaques e atalhos para comprar, alugar ou anunciar.
+- **Propriedades** — catálogo com filtros por finalidade, localidade, tipo e faixa de preço. A URL pode ser compartilhada com os filtros aplicados.
+- **Ficha do imóvel** — fotos, características e formulário de solicitação de visita.
+- **Serviços, Sobre e Contato** — captação de imóveis, apresentação da imobiliária e canais de atendimento.
 
 Na ficha, o visitante pode informar uma preferência de data e horário ou indicar flexibilidade. O WhatsApp abre com uma mensagem preenchida para o visitante enviar. A equipe confirma a disponibilidade pela conversa.
 
-O tema claro é o padrão. O seletor no cabeçalho alterna para o tema escuro e memoriza a escolha no navegador.
+O tema claro é o padrão, e o seletor no cabeçalho memoriza a escolha. O menu e a foto de abertura respeitam a preferência de movimento reduzido do dispositivo.
 
-O menu mobile abre com uma transição leve. A foto da capa responde ao movimento do mouse em dispositivos compatíveis. As animações respeitam a preferência de movimento reduzido. No celular, a capa usa uma foto própria na proporção de 412 × 251.
+## Validação e build
 
-Os destaques da página inicial usam um carrossel manual com setas e rolagem horizontal. Os filtros de finalidade, localização e tipo usam o mesmo estilo nos dois temas, com busca por nome na lista de localidades. O logo transparente aparece diretamente sobre o fundo do rodapé.
+```sh
+npm run check
+npm run build
+```
 
-## Documentação do projeto
+O build gera os arquivos estáticos e formata o HTML em `dist/`. Para abrir essa versão localmente, execute `npm run preview` após o build. Defina `DINAMICA_SITE_URL` com o domínio público durante o build para incluir links das fichas nas mensagens do WhatsApp.
+
+## Estrutura do projeto
+
+| Caminho | Conteúdo |
+| --- | --- |
+| [src/pages](src/pages) | Páginas e rotas, incluindo as fichas. |
+| [src/components](src/components) | Componentes da interface, como filtros, carrossel e formulário de visita. |
+| [src/data/listings.ts](src/data/listings.ts) | Dados do catálogo demonstrativo. |
+| [src/lib](src/lib) | Regras de busca, contatos e navegação. |
+| [public/media](public/media) | Logos e fotos utilizadas pelo site. |
+
+## Documentação de trabalho
 
 | Arquivo | Conteúdo |
 | --- | --- |
@@ -27,25 +56,7 @@ Os destaques da página inicial usam um carrossel manual com setas e rolagem hor
 | `memory.md` | Informações confirmadas, arquivos de origem, decisões, pendências e ideias para expansão. |
 | `skills.md` | Sequência de implementação e critérios de aceite para agentes. |
 
-Esses documentos ficam na pasta de trabalho `dinamica-imoveis-agents`, ao lado da pasta do site.
-
-## Estado atual
-
-As páginas e os fluxos do protótipo estão implementados no diretório `C:/PROJETOS/dinamica-imoveis-site/`. O catálogo e as fotos são demonstrativos. Catálogo aprovado, domínio e hospedagem ficam pendentes para a publicação operacional.
-
-## Desenvolvimento local
-
-Usar Node.js 24 e executar no diretório do site.
-
-```sh
-npm ci
-npm run dev
-npm run check
-npm run build
-npm run preview
-```
-
-O Astro gera os arquivos estáticos em `dist/` e o Prettier indenta os arquivos HTML ao fim do build. Definir `DINAMICA_SITE_URL` com o domínio público ao gerar o build para incluir o link da ficha nas mensagens do WhatsApp. O catálogo de exemplo está em `src/data/listings.ts`.
+Esses arquivos são mantidos na pasta de documentação `dinamica-imoveis-agents`.
 
 ## Atendimento
 

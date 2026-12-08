@@ -116,7 +116,7 @@ const popupId = `${id}-opcoes`;
       if (searchable) input.addEventListener('input', () => setOpen(true, true));
       this.querySelector('button')?.addEventListener('click', () => {
         input.focus();
-        setOpen(popup.hidden);
+        setOpen(popup.hasAttribute('hidden'));
       });
       this.addEventListener('focusout', (event) => {
         if (!this.contains(event.relatedTarget as Node | null)) setOpen(false);
@@ -145,7 +145,7 @@ const popupId = `${id}-opcoes`;
           }
           event.preventDefault();
           if (active) choose(active);
-          else setOpen(popup.hidden);
+          else setOpen(popup.hasAttribute('hidden'));
         } else if (event.key === 'Escape' && !popup.hidden) {
           event.preventDefault();
           event.stopPropagation();
