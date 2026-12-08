@@ -110,7 +110,7 @@ export function sortListings(first: ListingIndex, second: ListingIndex, order: O
   return second.publicadoEm.localeCompare(first.publicadoEm);
 }
 
-function normalizePlace(value: string) {
+export function normalizePlace(value: string) {
   return value.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ');
 }
 

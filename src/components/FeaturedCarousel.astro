@@ -1,0 +1,61 @@
+---
+import { ChevronLeft, ChevronRight } from '@lucide/astro';
+import ListingCard from './ListingCard.astro';
+import type { Listing } from '../lib/catalog';
+
+interface Props { listings: Listing[] }
+const { listings } = Astro.props;
+---
+<featured-carousel>
+  <div class="featured-track" id="featured-track" tabindex="0" role="group" aria-label="Carrossel de imóveis em destaque">
+    {listings.map((listing) => <div class="featured-slide"><ListingCard listing={listing} /></div>)}
+  </div>
+  {listings.length > 1 && (
+    <div class="featured-controls" hidden>
+      <button class="icon-button" type="button" data-direction="-1" aria-label="Imóvel anterior" aria-controls="featured-track">
+        <ChevronLeft size={20} aria-hidden="true" />
+      </button>
+      <button class="icon-button" type="button" data-direction="1" aria-label="Próximo imóvel" aria-controls="featured-track">
+        <ChevronRight size={20} aria-hidden="true" />
+      </button>
+    </div>
+  )}
+</featured-carousel>
+
+<script>
+  class FeaturedCarousel extends HTMLElement {
+    connectedCallback() {
+      const track = this.querySelector<HTMLElement>('.featured-track')!;
+      const controls = this.querySelector<HTMLElement>('.featured-controls');
+      if (!controls) return;
+
+      const previous = controls.querySelector<HTMLButtonElement>('[data-direction="-1"]')!;
+      const next = controls.querySelector<HTMLButtonElement>('[data-direction="1"]')!;
+      const slides = [...track.querySelectorAll<HTMLElement>('.featured-slide')];
+
+      function syncControls() {
+        const room = track.scrollWidth - track.clientWidth;
+        controls!.hidden = room <= 2;
+        previous.disabled = track.scrollLeft <= 2;
+        next.disabled = track.scrollLeft >= room - 2;
+      }
+
+      function move(direction: number) {
+        const current = track.scrollLeft;
+        const starts = slides.map((slide) => slide.offsetLeft - slides[0].offsetLeft);
+        const destination = direction > 0
+          ? starts.find((start) => start > current + 2) ?? track.scrollWidth
+          : starts.findLast((start) => start < current - 2) ?? 0;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        track.scrollTo({ left: destination, behavior: reduced ? 'auto' : 'smooth' });
+      }
+
+      previous.addEventListener('click', () => move(-1));
+      next.addEventListener('click', () => move(1));
+      track.addEventListener('scroll', syncControls, { passive: true });
+      new ResizeObserver(syncControls).observe(track);
+      syncControls();
+    }
+  }
+  customElements.define('featured-carousel', FeaturedCarousel);
+</script>

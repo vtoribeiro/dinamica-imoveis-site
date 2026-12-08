@@ -1,0 +1,158 @@
+---
+import { ChevronDown, House, MapPin } from '@lucide/astro';
+
+interface Props {
+  id: string;
+  label: string;
+  options: [string, string][];
+  selected?: string;
+  searchable?: boolean;
+}
+
+const { id, label, options, selected = '', searchable = false } = Astro.props;
+const initialLabel = options.find(([value]) => value === selected)?.[1] ?? '';
+const Icon = searchable ? MapPin : House;
+const popupId = `${id}-opcoes`;
+---
+<filter-options class="search-field" data-searchable={searchable ? 'true' : undefined}>
+  <label for={id} id={`${id}-rotulo`}>{label}</label>
+  <div class="select-shell">
+    <Icon size={18} aria-hidden="true" />
+    <input
+      id={id}
+      role="combobox"
+      aria-expanded="false"
+      aria-controls={popupId}
+      aria-autocomplete={searchable ? 'list' : 'none'}
+      aria-describedby={searchable ? 'search-error' : undefined}
+      autocomplete="off"
+      placeholder={searchable ? initialLabel : undefined}
+      value={searchable ? '' : initialLabel}
+      readonly={!searchable}
+    />
+    <button class="filter-toggle" type="button" tabindex="-1" aria-label={`Mostrar opções de ${label.toLowerCase()}`}>
+      <ChevronDown size={15} aria-hidden="true" />
+    </button>
+  </div>
+  {!searchable && <input type="hidden" name={id} data-filter-value={id} value={selected} />}
+  <div class="filter-popup" hidden>
+    <ul id={popupId} role="listbox" aria-labelledby={`${id}-rotulo`}>
+      {options.map(([value, optionLabel], index) => (
+        <li id={`${id}-opcao-${index}`} role="option" aria-selected={value === selected} data-value={value}>{optionLabel}</li>
+      ))}
+    </ul>
+    <p class="filter-empty" role="status" hidden>Nenhuma localidade encontrada.</p>
+  </div>
+</filter-options>
+
+<script>
+  import { normalizePlace } from '../lib/catalog';
+
+  class FilterOptions extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector<HTMLInputElement>('[role="combobox"]')!;
+      const value = this.querySelector<HTMLInputElement>('[data-filter-value]');
+      const popup = this.querySelector<HTMLElement>('.filter-popup')!;
+      const empty = this.querySelector<HTMLElement>('.filter-empty')!;
+      const options = [...popup.querySelectorAll<HTMLElement>('[role="option"]')];
+      const searchable = this.dataset.searchable === 'true';
+
+      let active: HTMLElement | undefined;
+      const optionLabel = (option: HTMLElement) => option.textContent?.trim() ?? '';
+
+      function syncLabel() {
+        if (!value) return;
+        const selected = options.find((option) => option.dataset.value === value.value);
+        input.value = selected ? optionLabel(selected) : '';
+      }
+
+      function setActive(option?: HTMLElement) {
+        active?.removeAttribute('data-active');
+        active = option;
+        if (option) {
+          option.setAttribute('data-active', '');
+          input.setAttribute('aria-activedescendant', option.id);
+          option.scrollIntoView({ block: 'nearest' });
+        } else {
+          input.removeAttribute('aria-activedescendant');
+        }
+      }
+
+      function setOpen(open: boolean, filter = false) {
+        popup.hidden = !open;
+        input.setAttribute('aria-expanded', String(open));
+        setActive();
+        if (!open) return;
+
+        const query = filter ? normalizePlace(input.value) : '';
+        const selected = searchable ? normalizePlace(input.value) : value?.value;
+        for (const option of options) {
+          const label = normalizePlace(optionLabel(option));
+          option.hidden = !!query && (!option.dataset.value || !label.includes(query));
+          const optionValue = searchable && option.dataset.value ? label : option.dataset.value;
+          option.setAttribute('aria-selected', String(optionValue === selected));
+        }
+        empty.hidden = options.some((option) => !option.hidden);
+      }
+
+      function choose(option: HTMLElement) {
+        if (value) {
+          const next = option.dataset.value ?? '';
+          if (value.value !== next) {
+            value.value = next;
+            syncLabel();
+            value.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        } else {
+          input.value = option.dataset.value ? optionLabel(option) : '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        setOpen(false);
+      }
+
+      syncLabel();
+      value?.addEventListener('filter-sync', syncLabel);
+      input.addEventListener('click', () => { if (popup.hidden) setOpen(true); });
+      if (searchable) input.addEventListener('input', () => setOpen(true, true));
+      this.querySelector('button')?.addEventListener('click', () => {
+        input.focus();
+        setOpen(popup.hidden);
+      });
+      this.addEventListener('focusout', (event) => {
+        if (!this.contains(event.relatedTarget as Node | null)) setOpen(false);
+      });
+      popup.addEventListener('mousedown', (event) => {
+        if (event.target instanceof Element && event.target.closest('[role="option"]')) event.preventDefault();
+      });
+      popup.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) return;
+        const option = event.target.closest<HTMLElement>('[role="option"]');
+        if (option) choose(option);
+      });
+      input.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          if (popup.hidden) setOpen(true);
+          const visible = options.filter((option) => !option.hidden);
+          const index = active ? visible.indexOf(active) : event.key === 'ArrowDown' ? -1 : visible.length;
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          setActive(visible[Math.max(0, Math.min(visible.length - 1, index + step))]);
+        } else if (event.key === 'Enter' || (!searchable && event.key === ' ')) {
+          if (popup.hidden && searchable) return;
+          if (!active && searchable) {
+            setOpen(false);
+            return;
+          }
+          event.preventDefault();
+          if (active) choose(active);
+          else setOpen(popup.hidden);
+        } else if (event.key === 'Escape' && !popup.hidden) {
+          event.preventDefault();
+          event.stopPropagation();
+          setOpen(false);
+        }
+      });
+    }
+  }
+  customElements.define('filter-options', FilterOptions);
+</script>

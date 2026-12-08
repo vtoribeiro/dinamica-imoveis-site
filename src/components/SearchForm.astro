@@ -1,5 +1,6 @@
 ---
-import { ChevronDown, House, MapPin, Search, SlidersHorizontal } from '@lucide/astro';
+import { ChevronDown, Search, SlidersHorizontal } from '@lucide/astro';
+import FilterOptions from './FilterOptions.astro';
 import { getPriceLimits } from '../data/listings';
 import { catalogPath, kinds, places, purposes } from '../lib/catalog';
 interface Props { variant: 'home' | 'catalog' }
@@ -7,35 +8,9 @@ const { variant } = Astro.props;
 ---
 <listing-search class:list={['search-shell', `search-${variant}`]} data-variant={variant} data-limits={JSON.stringify(getPriceLimits())}>
   <form class="search-form" action={catalogPath} aria-label="Busca de imóveis" novalidate>
-    <div class="search-field purpose-field">
-      <label for="finalidade">Finalidade</label>
-      <div class="select-shell">
-        <House size={18} aria-hidden="true" />
-        <select name="finalidade" id="finalidade">
-          {Object.entries(purposes).map(([value, label]) => <option value={value}>{label}</option>)}
-        </select>
-        <ChevronDown size={15} aria-hidden="true" />
-      </div>
-    </div>
-    <div class="search-field locality-field">
-      <label for="localidade">Localização</label>
-      <div class="select-shell">
-        <MapPin size={18} aria-hidden="true" />
-        <input id="localidade" list="localidades" placeholder="Todas as localidades" aria-describedby="search-error" autocomplete="off" />
-        <datalist id="localidades">{Object.values(places).map((place) => <option value={place}></option>)}</datalist>
-      </div>
-    </div>
-    <div class="search-field kind-field">
-      <label for="tipo">Tipo de imóvel</label>
-      <div class="select-shell">
-        <House size={18} aria-hidden="true" />
-        <select name="tipo" id="tipo">
-          <option value="">Todos os tipos</option>
-          {Object.entries(kinds).map(([value, label]) => <option value={value}>{label}</option>)}
-        </select>
-        <ChevronDown size={15} aria-hidden="true" />
-      </div>
-    </div>
+    <FilterOptions id="finalidade" label="Finalidade" options={Object.entries(purposes)} selected="comprar" />
+    <FilterOptions id="localidade" label="Localização" options={[[ '', 'Todas as localidades' ], ...Object.entries(places)]} searchable />
+    <FilterOptions id="tipo" label="Tipo de imóvel" options={[[ '', 'Todos os tipos' ], ...Object.entries(kinds)]} />
     <details class="price-field">
       <summary>
         <span class="field-label">Faixa de preço</span>
@@ -64,9 +39,9 @@ const { variant } = Astro.props;
   class ListingSearch extends HTMLElement {
     connectedCallback() {
       const form = this.querySelector('form')!;
-      const purpose = this.querySelector<HTMLSelectElement>('#finalidade')!;
+      const purpose = this.querySelector<HTMLInputElement>('[data-filter-value="finalidade"]')!;
       const place = this.querySelector<HTMLInputElement>('#localidade')!;
-      const kind = this.querySelector<HTMLSelectElement>('#tipo')!;
+      const kind = this.querySelector<HTMLInputElement>('[data-filter-value="tipo"]')!;
       const minimum = this.querySelector<HTMLInputElement>('#preco-min')!;
       const maximum = this.querySelector<HTMLInputElement>('#preco-max')!;
       const slider = this.querySelector<HTMLElement>('.price-slider')!;
@@ -83,6 +58,7 @@ const { variant } = Astro.props;
         purpose.value = search.finalidade;
         place.value = search.localidade ? places[search.localidade] : '';
         kind.value = search.tipo ?? '';
+        for (const field of [purpose, kind]) field.dispatchEvent(new Event('filter-sync'));
         minimum.value = search.precoMin === undefined ? '' : formatAmount(search.precoMin);
         maximum.value = search.precoMax === undefined ? '' : formatAmount(search.precoMax);
         clearError();
