@@ -1,0 +1,86 @@
+---
+import { ArrowLeft, CalendarDays, ImageOff, MapPin, MessageCircle } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import ListingFacts from '../../components/ListingFacts.astro';
+import VisitForm from '../../components/VisitForm.astro';
+import { getListingPages } from '../../data/listings';
+import { formatPrice, kinds, places, type Listing } from '../../lib/catalog';
+import { listingContact, whatsappHref } from '../../lib/contact';
+
+export const getStaticPaths = getListingPages;
+interface Props { listing: Listing }
+const { listing } = Astro.props;
+const photo = listing.fotos[0];
+const publicUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+const contact = whatsappHref(listingContact(listing.titulo, listing.codigo, publicUrl, listing.demonstrativo));
+---
+<Site title={listing.titulo} description={listing.descricao} noindex={listing.demonstrativo || listing.status === 'indisponivel'}>
+  <div class="container detail-page">
+    <a class="text-link back-link" data-back-link href="/propriedades"><ArrowLeft size={18} aria-hidden="true" /> Voltar aos resultados</a>
+    {listing.status === 'indisponivel' ? (
+      <section class="empty-state">
+        <h1>Imóvel indisponível</h1>
+        <p>Este anúncio não está disponível. Veja outras propriedades no catálogo.</p>
+        <a class="button" href="/propriedades">Buscar imóveis</a>
+      </section>
+    ) : (
+      <>
+        <header class="detail-header">
+          <div class="detail-tags">
+            <span class="tag">{listing.finalidade === 'comprar' ? 'Venda' : 'Aluguel'}</span>
+            {listing.demonstrativo && <span class="tag subtle-tag">Imóvel demonstrativo</span>}
+          </div>
+          <h1>{listing.titulo}</h1>
+          <p class="card-location"><MapPin size={17} aria-hidden="true" /> {places[listing.localidade]}, Duque de Caxias · {listing.codigo}</p>
+        </header>
+        <div class="detail-grid">
+          <div>
+            <figure class="detail-photo">
+              {photo ? <img id="gallery-image" src={photo.src} alt={photo.alt} width="1120" height="750" fetchpriority="high" /> : <div class="photo-placeholder"><ImageOff aria-hidden="true" /> Foto indisponível</div>}
+              <figcaption id="gallery-caption" hidden={!photo?.ilustrativa}>Foto ilustrativa</figcaption>
+            </figure>
+            {listing.fotos.length > 1 && <div class="gallery-thumbnails" aria-label="Galeria do imóvel">
+              {listing.fotos.map((item, index) => <button type="button" aria-label={`Mostrar foto ${index + 1}: ${item.alt}`} aria-pressed={index === 0 ? 'true' : 'false'} data-alt={item.alt} data-src={item.src} data-illustrative={String(!!item.ilustrativa)}><img src={item.src} width="94" height="66" alt="" /></button>)}
+            </div>}
+            <section class="detail-description">
+              <h2>Sobre o imóvel</h2>
+              <p>{kinds[listing.tipo]} em {places[listing.localidade]}.</p>
+              <p>{listing.descricao}</p>
+              <ListingFacts listing={listing} includeParking />
+            </section>
+            <VisitForm listing={listing} publicUrl={publicUrl} />
+          </div>
+          <aside class="price-aside" aria-label="Valores e atendimento">
+            <p class="eyebrow">{listing.finalidade === 'comprar' ? 'Valor de venda' : 'Aluguel mensal'}</p>
+            <p class="detail-price"><strong>{formatPrice(listing.preco)}</strong>{listing.finalidade === 'alugar' && <span> /mês</span>}</p>
+            {listing.condominio !== undefined && <p>Condomínio: {formatPrice(listing.condominio)} /mês</p>}
+            <a class="button" data-visit-link href="#solicitar-visita"><CalendarDays size={19} aria-hidden="true" /> Solicitar visita</a>
+            <a class="button secondary" href={contact} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} aria-hidden="true" /> Falar sobre este imóvel</a>
+          </aside>
+        </div>
+      </>
+    )}
+  </div>
+</Site>
+<script>
+  import { catalogHref, parseSearch } from '../../lib/catalog';
+
+  const previous = new URLSearchParams(location.search).get('voltar');
+  const back = document.querySelector<HTMLAnchorElement>('[data-back-link]');
+  if (previous && back) back.href = catalogHref(parseSearch(new URLSearchParams(previous)));
+
+  const gallery = document.querySelector<HTMLImageElement>('#gallery-image');
+  const caption = document.querySelector<HTMLElement>('#gallery-caption');
+  const thumbnails = [...document.querySelectorAll<HTMLButtonElement>('.gallery-thumbnails button')];
+  thumbnails.forEach((button) => button.addEventListener('click', () => {
+    if (!gallery || !caption) return;
+    gallery.src = button.dataset.src!;
+    gallery.alt = button.dataset.alt!;
+    caption.hidden = button.dataset.illustrative !== 'true';
+    for (const thumbnail of thumbnails) thumbnail.setAttribute('aria-pressed', String(thumbnail === button));
+  }));
+
+  document.querySelector('[data-visit-link]')?.addEventListener('click', () => {
+    document.querySelector<HTMLElement>('#solicitar-visita h2')?.focus({ preventScroll: true });
+  });
+</script>

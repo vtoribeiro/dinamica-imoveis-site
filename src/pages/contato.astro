@@ -1,0 +1,26 @@
+---
+import { ArrowUpRight, MapPin, MessageCircle, UsersRound } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import PageIntro from '../components/PageIntro.astro';
+import { facebook, whatsapp } from '../lib/contact';
+---
+<Site title="Contato" description="Fale com a Dinâmica Imóveis pelo WhatsApp ou encontre a imobiliária no Facebook.">
+  <PageIntro category="Dinâmica Imóveis" heading="Fale com a gente" description="Tire dúvidas sobre imóveis, visitas ou como anunciar em Duque de Caxias." />
+  <section class="container section-space">
+    <div class="info-grid">
+      <article class="info-card">
+        <span class="service-icon"><MessageCircle aria-hidden="true" /></span>
+        <h2>WhatsApp</h2>
+        <p>Converse com a equipe pelo número (21) 96606-8745.</p>
+        <a class="button" href={whatsapp} target="_blank" rel="noopener noreferrer">Abrir WhatsApp <ArrowUpRight size={18} aria-hidden="true" /></a>
+      </article>
+      <article class="info-card">
+        <span class="service-icon"><UsersRound aria-hidden="true" /></span>
+        <h2>Facebook</h2>
+        <p>Acompanhe a página da Dinâmica Imóveis.</p>
+        <a class="button secondary" href={facebook} target="_blank" rel="noopener noreferrer">Abrir Facebook <ArrowUpRight size={18} aria-hidden="true" /></a>
+      </article>
+    </div>
+    <p class="catalog-location contact-location"><MapPin size={17} aria-hidden="true" /> Atendimento em Duque de Caxias, RJ</p>
+  </section>
+</Site>

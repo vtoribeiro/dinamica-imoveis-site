@@ -1,0 +1,39 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
+import '@fontsource/ibm-plex-mono/500.css';
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+
+interface Props { title?: string; description?: string; noindex?: boolean }
+const {
+  title,
+  description = 'Encontre imóveis para comprar ou alugar em Duque de Caxias com a Dinâmica Imóveis.',
+  noindex = false,
+} = Astro.props;
+---
+<!doctype html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/png" href="/media/marca-icone.png" />
+    <title>{title ? `${title} | Dinâmica Imóveis` : 'Dinâmica Imóveis | Imóveis em Duque de Caxias'}</title>
+    <script is:inline>
+      try {
+        if (localStorage.getItem('dinamica-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <Header />
+    <main id="conteudo"><slot /></main>
+    <Footer />
+  </body>
+</html>

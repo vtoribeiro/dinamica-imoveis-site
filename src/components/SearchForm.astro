@@ -1,0 +1,183 @@
+---
+import { ChevronDown, House, MapPin, Search, SlidersHorizontal } from '@lucide/astro';
+import { getPriceLimits } from '../data/listings';
+import { catalogPath, kinds, places, purposes } from '../lib/catalog';
+interface Props { variant: 'home' | 'catalog' }
+const { variant } = Astro.props;
+---
+<listing-search class:list={['search-shell', `search-${variant}`]} data-variant={variant} data-limits={JSON.stringify(getPriceLimits())}>
+  <form class="search-form" action={catalogPath} aria-label="Busca de imóveis" novalidate>
+    <div class="search-field purpose-field">
+      <label for="finalidade">Finalidade</label>
+      <div class="select-shell">
+        <House size={18} aria-hidden="true" />
+        <select name="finalidade" id="finalidade">
+          {Object.entries(purposes).map(([value, label]) => <option value={value}>{label}</option>)}
+        </select>
+        <ChevronDown size={15} aria-hidden="true" />
+      </div>
+    </div>
+    <div class="search-field locality-field">
+      <label for="localidade">Localização</label>
+      <div class="select-shell">
+        <MapPin size={18} aria-hidden="true" />
+        <input id="localidade" list="localidades" placeholder="Todas as localidades" aria-describedby="search-error" autocomplete="off" />
+        <datalist id="localidades">{Object.values(places).map((place) => <option value={place}></option>)}</datalist>
+      </div>
+    </div>
+    <div class="search-field kind-field">
+      <label for="tipo">Tipo de imóvel</label>
+      <div class="select-shell">
+        <House size={18} aria-hidden="true" />
+        <select name="tipo" id="tipo">
+          <option value="">Todos os tipos</option>
+          {Object.entries(kinds).map(([value, label]) => <option value={value}>{label}</option>)}
+        </select>
+        <ChevronDown size={15} aria-hidden="true" />
+      </div>
+    </div>
+    <details class="price-field">
+      <summary>
+        <span class="field-label">Faixa de preço</span>
+        <span class="summary-value"><SlidersHorizontal size={18} aria-hidden="true" /><span data-price-summary>Qualquer valor</span><ChevronDown size={15} aria-hidden="true" /></span>
+      </summary>
+      <div class="price-panel">
+        <p class="field-label" data-price-caption>Valor de venda em reais</p>
+        <div class="price-inputs">
+          <label>Mínimo <input id="preco-min" inputmode="decimal" placeholder="R$ 0" aria-describedby="search-error" /></label>
+          <label>Máximo <input id="preco-max" inputmode="decimal" placeholder="Sem limite" aria-describedby="search-error" /></label>
+        </div>
+        <div class="price-slider" hidden>
+          <div class="slider-track" aria-hidden="true"></div>
+          <input type="range" class="range-min" aria-label="Preço mínimo" />
+          <input type="range" class="range-max" aria-label="Preço máximo" />
+        </div>
+      </div>
+    </details>
+    <button class="button search-button" type="submit"><Search size={19} aria-hidden="true" /> Buscar imóveis</button>
+    <p class="field-error" id="search-error" role="alert" hidden></p>
+  </form>
+</listing-search>
+<script>
+  import { catalogHref, formatAmount, formatPrice, parseAmount, parseSearch, placeFromLabel, places, type Purpose, type Kind } from '../lib/catalog';
+
+  class ListingSearch extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector('form')!;
+      const purpose = this.querySelector<HTMLSelectElement>('#finalidade')!;
+      const place = this.querySelector<HTMLInputElement>('#localidade')!;
+      const kind = this.querySelector<HTMLSelectElement>('#tipo')!;
+      const minimum = this.querySelector<HTMLInputElement>('#preco-min')!;
+      const maximum = this.querySelector<HTMLInputElement>('#preco-max')!;
+      const slider = this.querySelector<HTMLElement>('.price-slider')!;
+      const lower = this.querySelector<HTMLInputElement>('.range-min')!;
+      const upper = this.querySelector<HTMLInputElement>('.range-max')!;
+      const details = this.querySelector<HTMLDetailsElement>('details')!;
+      const summary = this.querySelector('[data-price-summary]')!;
+      const caption = this.querySelector('[data-price-caption]')!;
+      const feedback = this.querySelector<HTMLElement>('#search-error')!;
+      const limits = JSON.parse(this.dataset.limits || '{}') as Record<Purpose, number>;
+
+      const readUrl = () => {
+        const search = parseSearch(new URLSearchParams(location.search));
+        purpose.value = search.finalidade;
+        place.value = search.localidade ? places[search.localidade] : '';
+        kind.value = search.tipo ?? '';
+        minimum.value = search.precoMin === undefined ? '' : formatAmount(search.precoMin);
+        maximum.value = search.precoMax === undefined ? '' : formatAmount(search.precoMax);
+        clearError();
+        updatePrice();
+      };
+
+      function clearError() {
+        feedback.hidden = true;
+        for (const input of [place, minimum, maximum]) input.removeAttribute('aria-invalid');
+      }
+
+      function showError(input: HTMLInputElement, message: string) {
+        if (input !== place) details.open = true;
+        input.setAttribute('aria-invalid', 'true');
+        feedback.hidden = false;
+        feedback.textContent = message;
+        input.focus();
+      }
+
+      function updatePrice() {
+        const min = parseAmount(minimum.value);
+        const max = parseAmount(maximum.value);
+        const limit = limits[purpose.value as Purpose] || 0;
+        const validMin = min !== undefined && !Number.isNaN(min);
+        const validMax = max !== undefined && !Number.isNaN(max);
+        caption.textContent = purpose.value === 'alugar' ? 'Aluguel mensal em reais' : 'Valor de venda em reais';
+        summary.textContent = validMin && validMax ? `${formatPrice(min)} – ${formatPrice(max)}`
+          : validMin ? `A partir de ${formatPrice(min)}` : validMax ? `Até ${formatPrice(max)}` : 'Qualquer valor';
+
+        slider.hidden = !limit;
+        if (!limit) return;
+        lower.min = upper.min = '0';
+        lower.max = upper.max = String(Math.max(limit, validMin ? min : 0, validMax ? max : 0));
+        lower.step = upper.step = '100';
+        lower.value = String(validMin ? min : 0);
+        upper.value = String(validMax ? max : Number(upper.max));
+        lower.setAttribute('aria-valuetext', validMin ? formatPrice(min) : 'Sem mínimo');
+        upper.setAttribute('aria-valuetext', validMax ? formatPrice(max) : 'Sem máximo');
+        slider.style.setProperty('--lower', `${100 * lower.valueAsNumber / Number(lower.max)}%`);
+        slider.style.setProperty('--upper', `${100 * upper.valueAsNumber / Number(upper.max)}%`);
+      }
+
+      purpose.addEventListener('change', () => {
+        minimum.value = maximum.value = '';
+        clearError();
+        updatePrice();
+      });
+      place.addEventListener('input', clearError);
+      for (const field of [minimum, maximum]) {
+        field.addEventListener('input', () => { clearError(); updatePrice(); });
+      }
+      lower.addEventListener('input', () => {
+        minimum.value = lower.valueAsNumber === 0 ? '' : formatAmount(Math.min(lower.valueAsNumber, upper.valueAsNumber));
+        clearError();
+        updatePrice();
+      });
+      upper.addEventListener('input', () => {
+        const value = Math.max(lower.valueAsNumber, upper.valueAsNumber);
+        maximum.value = formatAmount(value);
+        clearError();
+        updatePrice();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && details.open && details.contains(document.activeElement)) {
+          details.open = false;
+          details.querySelector('summary')?.focus();
+        }
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        clearError();
+        const localidade = placeFromLabel(place.value);
+        const precoMin = parseAmount(minimum.value);
+        const precoMax = parseAmount(maximum.value);
+        if (place.value.trim() && !localidade) return showError(place, 'Escolha uma localidade de Duque de Caxias da lista.');
+        if (Number.isNaN(precoMin)) return showError(minimum, 'Informe um valor mínimo válido, como R$ 250.000.');
+        if (Number.isNaN(precoMax)) return showError(maximum, 'Informe um valor máximo válido, como R$ 500.000.');
+        if (precoMin !== undefined && precoMax !== undefined && precoMin > precoMax) {
+          return showError(maximum, 'O valor máximo deve ser igual ou maior que o mínimo.');
+        }
+        const current = parseSearch(new URLSearchParams(location.search));
+        location.assign(catalogHref({
+          finalidade: purpose.value as Purpose,
+          localidade, tipo: (kind.value || undefined) as Kind | undefined, precoMin, precoMax,
+          ordenacao: this.dataset.variant === 'catalog' ? current.ordenacao : 'recentes',
+        }));
+      });
+      if (this.dataset.variant === 'catalog') {
+        readUrl();
+        window.addEventListener('pageshow', (event) => { if (event.persisted) readUrl(); });
+      } else {
+        updatePrice();
+      }
+    }
+  }
+  customElements.define('listing-search', ListingSearch);
+</script>

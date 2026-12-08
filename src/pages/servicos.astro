@@ -1,0 +1,31 @@
+---
+import { ArrowRight, Building, House, KeyRound, MessageCircle } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import PageIntro from '../components/PageIntro.astro';
+import { advertiseHref } from '../lib/contact';
+---
+<Site title="Serviços" description="Atendimento para quem quer comprar, alugar ou anunciar um imóvel em Duque de Caxias.">
+  <PageIntro category="Atendimento imobiliário" heading="Serviços" description="Encontre o atendimento certo para comprar, alugar ou anunciar em Duque de Caxias." />
+  <div class="container section-space">
+    <div class="info-grid">
+      <article class="info-card">
+        <span class="service-icon"><House aria-hidden="true" /></span>
+        <h2>Comprar</h2><p>Pesquise por bairro, tipo e preço. Se encontrar um imóvel de interesse, abra a ficha para tirar dúvidas ou solicitar uma visita.</p>
+        <a class="text-link" href="/propriedades?finalidade=comprar">Buscar imóveis à venda <ArrowRight size={17} aria-hidden="true" /></a>
+      </article>
+      <article class="info-card">
+        <span class="service-icon"><KeyRound aria-hidden="true" /></span>
+        <h2>Alugar</h2><p>Compare os valores mensais e as características dos imóveis. Use o WhatsApp para perguntar sobre condições de locação.</p>
+        <a class="text-link" href="/propriedades?finalidade=alugar">Buscar imóveis para alugar <ArrowRight size={17} aria-hidden="true" /></a>
+      </article>
+    </div>
+    <article class="callout advertise" id="anuncie-seu-imovel">
+      <div>
+        <span class="service-icon"><Building aria-hidden="true" /></span>
+        <h2>Anuncie seu imóvel</h2>
+        <p>Tem um imóvel em Duque de Caxias para vender ou alugar? Informe à equipe o bairro, o tipo do imóvel e a finalidade para começar a conversa.</p>
+      </div>
+      <a class="button light-button" href={advertiseHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={19} aria-hidden="true" /> Anunciar pelo WhatsApp</a>
+    </article>
+  </div>
+</Site>

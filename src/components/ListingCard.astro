@@ -1,0 +1,30 @@
+---
+import { ArrowUpRight, ImageOff, MapPin } from '@lucide/astro';
+import { formatPrice, places, type Listing } from '../lib/catalog';
+import ListingFacts from './ListingFacts.astro';
+interface Props { listing: Listing; filterable?: boolean }
+const { listing, filterable } = Astro.props;
+const photo = listing.fotos[0];
+const index = filterable ? JSON.stringify({
+  finalidade: listing.finalidade, localidade: listing.localidade, tipo: listing.tipo,
+  preco: listing.preco, publicadoEm: listing.publicadoEm,
+}) : undefined;
+const detailHref = `/propriedades/${listing.slug}`;
+---
+<article class="listing-card" data-listing={index} hidden={filterable && listing.finalidade !== 'comprar'}>
+  <div class="card-photo">
+    {photo ? <img src={photo.src} alt={photo.alt} width="718" height="539" loading="lazy" /> : <div class="photo-placeholder"><ImageOff aria-hidden="true" /> Foto indisponível</div>}
+    <span class:list={['tag', listing.finalidade === 'alugar' && 'tag-rent']}>{listing.finalidade === 'comprar' ? 'Venda' : 'Aluguel'}</span>
+    {photo?.ilustrativa && <small>Foto ilustrativa</small>}
+  </div>
+  <div class="card-body">
+    <p class="card-location"><MapPin size={15} aria-hidden="true" /> {places[listing.localidade]}, RJ</p>
+    <h3><a class="card-link" data-detail-link={detailHref} href={detailHref}>{listing.titulo}</a></h3>
+    {listing.demonstrativo && <p class="card-demo">Imóvel demonstrativo</p>}
+    <ListingFacts listing={listing} />
+    <div class="card-price">
+      <p><strong>{formatPrice(listing.preco)}</strong>{listing.finalidade === 'alugar' && <span> /mês</span>}</p>
+      <span class="card-arrow"><ArrowUpRight size={21} aria-hidden="true" /></span>
+    </div>
+  </div>
+</article>

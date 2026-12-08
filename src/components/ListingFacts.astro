@@ -1,0 +1,17 @@
+---
+import { Bath, BedDouble, CarFront, Maximize } from '@lucide/astro';
+import type { Listing } from '../lib/catalog';
+interface Props { listing: Listing; includeParking?: boolean }
+const { listing, includeParking } = Astro.props;
+const facts = [
+  { amount: listing.quartos, text: listing.quartos === 1 ? 'quarto' : 'quartos', Icon: BedDouble },
+  { amount: listing.banheiros, text: listing.banheiros === 1 ? 'banheiro' : 'banheiros', Icon: Bath },
+  { amount: listing.area, text: 'm²', Icon: Maximize },
+  { amount: includeParking ? listing.vagas : undefined, text: listing.vagas === 1 ? 'vaga' : 'vagas', Icon: CarFront },
+];
+---
+<ul class="listing-facts" aria-label="Características do imóvel">
+  {facts.map(({ amount, text, Icon }) => amount !== undefined && (
+    <li><Icon size={16} aria-hidden="true" /> {amount} {text}</li>
+  ))}
+</ul>

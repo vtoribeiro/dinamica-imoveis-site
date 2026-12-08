@@ -1,0 +1,11 @@
+---
+interface Props { category?: string; heading: string; description?: string }
+const { category, heading, description } = Astro.props;
+---
+<section class="page-intro">
+  <div class="container">
+    {category && <p class="eyebrow">{category}</p>}
+    <h1>{heading}</h1>
+    {description && <p class="intro-description">{description}</p>}
+  </div>
+</section>

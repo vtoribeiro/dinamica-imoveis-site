@@ -1,0 +1,101 @@
+---
+import { CalendarDays, Copy, MessageCircle } from '@lucide/astro';
+import { places, type Listing } from '../lib/catalog';
+import { whatsapp } from '../lib/contact';
+interface Props { listing: Listing; publicUrl?: string }
+const { listing, publicUrl } = Astro.props;
+---
+<visit-request id="solicitar-visita" class="visit-panel" data-code={listing.codigo} data-place={places[listing.localidade]} data-listing-url={publicUrl} data-demo={String(listing.demonstrativo)}>
+  <span class="service-icon"><CalendarDays size={21} aria-hidden="true" /></span>
+  <h2 tabindex="-1">Solicitar visita</h2>
+  <p>{listing.titulo} · {listing.codigo}</p>
+  <p>A equipe confirma a disponibilidade pelo WhatsApp.</p>
+  <form class="visit-form" novalidate aria-label="Preferência de visita">
+    <div class="date-fields">
+      <label>Data de preferência <input type="date" name="date" aria-describedby="visit-error" required /></label>
+      <label>Horário de preferência <input type="time" name="time" aria-describedby="visit-error" required /></label>
+    </div>
+    <label class="checkbox-label"><input type="checkbox" name="flexible" /> Tenho flexibilidade de horário</label>
+    <p id="visit-error" class="field-error" role="alert" hidden></p>
+    <button class="button" type="submit"><MessageCircle size={19} aria-hidden="true" /> Continuar no WhatsApp</button>
+    <div class="message-fallback" hidden>
+      <label for="visit-message">Mensagem preparada</label>
+      <textarea id="visit-message" rows="3" readonly></textarea>
+      <div class="actions">
+        <a class="text-link" data-launch href={whatsapp} target="_blank" rel="noopener noreferrer">Abrir conversa</a>
+        <button class="button secondary" data-copy type="button"><Copy size={17} aria-hidden="true" /> Copiar mensagem</button>
+      </div>
+      <p data-copy-status role="status"></p>
+    </div>
+  </form>
+  <noscript><p>Para solicitar a visita, <a class="text-link" href={whatsapp}>fale diretamente pelo WhatsApp</a>.</p></noscript>
+</visit-request>
+<script>
+  import { saoPauloNow, visitMessage, visitPreferenceError, whatsappHref } from '../lib/contact';
+  class VisitRequest extends HTMLElement {
+    connectedCallback() {
+      const form = this.querySelector('form')!;
+      const date = form.querySelector<HTMLInputElement>('[name="date"]')!;
+      const time = form.querySelector<HTMLInputElement>('[name="time"]')!;
+      const flexible = form.querySelector<HTMLInputElement>('[name="flexible"]')!;
+      const fields = form.querySelector<HTMLElement>('.date-fields')!;
+      const error = form.querySelector<HTMLElement>('#visit-error')!;
+      const fallback = form.querySelector<HTMLElement>('.message-fallback')!;
+      const textarea = fallback.querySelector('textarea')!;
+      const launch = fallback.querySelector<HTMLAnchorElement>('[data-launch]')!;
+      const copy = fallback.querySelector<HTMLButtonElement>('[data-copy]')!;
+      const status = fallback.querySelector('[data-copy-status]')!;
+      date.min = saoPauloNow().date;
+
+      function resetMessage() {
+        error.hidden = true;
+        fallback.hidden = true;
+        for (const field of [date, time]) field.removeAttribute('aria-invalid');
+        status.textContent = '';
+      }
+
+      function syncFlexible() {
+        fields.hidden = date.disabled = time.disabled = flexible.checked;
+      }
+
+      form.addEventListener('input', (event) => {
+        if (event.target !== textarea) resetMessage();
+      });
+      flexible.addEventListener('change', syncFlexible);
+      syncFlexible();
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        resetMessage();
+        const preference = flexible.checked ? undefined : { date: date.value, time: time.value };
+        if (preference) {
+          const failure = visitPreferenceError(preference.date, preference.time);
+          if (failure) {
+            const input = failure.field === 'date' ? date : time;
+            error.textContent = failure.message;
+            error.hidden = false;
+            input.setAttribute('aria-invalid', 'true');
+            input.focus();
+            return;
+          }
+        }
+        const message = visitMessage(this.dataset.code!, this.dataset.place!, preference, this.dataset.listingUrl, this.dataset.demo === 'true');
+        textarea.value = message;
+        launch.href = whatsappHref(message);
+        fallback.hidden = false;
+        launch.click();
+      });
+      copy.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(textarea.value);
+          status.textContent = 'Mensagem copiada.';
+        } catch {
+          textarea.focus();
+          textarea.select();
+          status.textContent = 'O texto foi selecionado para você copiar.';
+        }
+      });
+    }
+  }
+  customElements.define('visit-request', VisitRequest);
+</script>

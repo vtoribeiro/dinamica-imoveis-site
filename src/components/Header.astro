@@ -1,0 +1,55 @@
+---
+import { Menu, X, Moon, Sun, MessageCircle } from '@lucide/astro';
+import { whatsapp } from '../lib/contact';
+import { navigation } from '../lib/navigation';
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/" aria-label="Dinâmica Imóveis — início">
+      <img src="/media/marca-icone.png" width="38" height="38" alt="" />
+      <span>Dinâmica <span>Imóveis</span></span>
+    </a>
+    <button class="icon-button menu-toggle" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu">
+      <Menu class="show-closed" size={22} aria-hidden="true" /><X class="show-open" size={22} aria-hidden="true" />
+    </button>
+    <nav class="main-nav" id="main-nav" aria-label="Navegação principal">
+      {navigation.map(({ href, label }) => {
+        const current = path === href;
+        const section = current || (href !== '/' && path.startsWith(`${href}/`));
+        return <a href={href} class:list={[section && 'current']} aria-current={current ? 'page' : undefined}>{label}</a>;
+      })}
+      <a class="nav-contact" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> WhatsApp</a>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-button theme-toggle" type="button" aria-label="Tema escuro" aria-pressed="false" title="Alternar tema">
+        <Moon class="show-light" size={19} aria-hidden="true" /><Sun class="show-dark" size={20} aria-hidden="true" />
+      </button>
+      <a class="button header-contact" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} aria-hidden="true" /> WhatsApp</a>
+    </div>
+  </div>
+</header>
+<script>
+  const theme = document.querySelector<HTMLButtonElement>('.theme-toggle');
+  const root = document.documentElement;
+  const syncTheme = () => theme?.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  syncTheme();
+  theme?.addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    syncTheme();
+    try { localStorage.setItem('dinamica-theme', root.dataset.theme); } catch {}
+  });
+  const menu = document.querySelector<HTMLButtonElement>('.menu-toggle');
+  const setMenu = (open: boolean) => {
+    menu?.setAttribute('aria-expanded', String(open));
+    menu?.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+  };
+  menu?.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  window.matchMedia('(min-width: 56rem)').addEventListener('change', () => setMenu(false));
+</script>

@@ -1,0 +1,20 @@
+---
+import { ArrowRight, MapPin } from '@lucide/astro';
+import Site from '../layouts/Site.astro';
+import PageIntro from '../components/PageIntro.astro';
+---
+<Site title="Sobre" description="Conheça a Dinâmica Imóveis e seu atendimento em Duque de Caxias, RJ.">
+  <PageIntro category="Dinâmica Imóveis" heading="Imóveis em Duque de Caxias" description="Atendimento para quem quer comprar, alugar ou anunciar um imóvel no município." />
+  <section class="container section-space split-section">
+    <figure class="split-photo"><img src="/media/sala.webp" width="1120" height="631" alt="Sala com sofá claro e vista para o jardim" /><figcaption>Imagem ilustrativa</figcaption></figure>
+    <div>
+      <p class="eyebrow"><MapPin size={16} aria-hidden="true" /> Duque de Caxias, RJ</p>
+      <h2>Da busca à visita</h2>
+      <p>O catálogo reúne imóveis por localidade, tipo e faixa de preço. A ficha de cada anúncio traz as informações disponíveis e um caminho para conversar com a equipe sobre a visita.</p>
+      <div class="actions">
+        <a class="button" href="/propriedades">Ver propriedades <ArrowRight size={17} aria-hidden="true" /></a>
+        <a class="button secondary" href="/contato">Fale com a equipe</a>
+      </div>
+    </div>
+  </section>
+</Site>

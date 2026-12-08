@@ -1,0 +1,116 @@
+---
+import { MapPin, Search } from '@lucide/astro';
+import Site from '../../layouts/Site.astro';
+import PageIntro from '../../components/PageIntro.astro';
+import SearchForm from '../../components/SearchForm.astro';
+import ListingCard from '../../components/ListingCard.astro';
+import { getListings } from '../../data/listings';
+import { orders } from '../../lib/catalog';
+import { whatsapp } from '../../lib/contact';
+
+const listings = getListings();
+const total = listings.filter(({ finalidade }) => finalidade === 'comprar').length;
+---
+<Site title="Propriedades" description="Busque imóveis para comprar ou alugar em Duque de Caxias por localidade, tipo e faixa de preço." noindex>
+  <PageIntro category="Catálogo de imóveis" heading="Propriedades" description="Encontre opções de compra e aluguel em Duque de Caxias, RJ." />
+  <div class="container catalog-body">
+    <SearchForm variant="catalog" />
+    <noscript><p>Ative o JavaScript para usar os filtros e a ordenação do catálogo.</p></noscript>
+    <script is:inline>
+      const catalogState = document.documentElement.dataset;
+      if (location.search) {
+        catalogState.catalog = 'pending';
+        setTimeout(() => {
+          if (catalogState.catalog === 'pending') {
+            document.querySelector('.catalog-retry').href = location.href;
+            catalogState.catalog = 'error';
+          }
+        }, 6000);
+      }
+    </script>
+    <p class="catalog-loading" role="status">Atualizando os resultados…</p>
+    <div class="catalog-error" role="alert">
+      <p>O catálogo não pôde ser atualizado.</p>
+      <a class="text-link catalog-retry" href="/propriedades">Tentar novamente</a>
+    </div>
+    <section class="catalog-results" aria-labelledby="results-title">
+      <div class="results-toolbar">
+        <div>
+          <p class="catalog-location"><MapPin size={15} aria-hidden="true" /> Duque de Caxias, RJ</p>
+          <h2 id="results-title" aria-live="polite">{total} imóveis encontrados</h2>
+        </div>
+        <label class="sort-field" for="ordenacao">Ordenar por
+          <select id="ordenacao">
+            {Object.entries(orders).map(([value, label]) => <option value={value}>{label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div class="active-filters" aria-label="Filtros aplicados" hidden></div>
+      <div class="listing-grid" id="results-grid">
+        {listings.map((listing) => <ListingCard listing={listing} filterable />)}
+      </div>
+      <div class="empty-state" hidden>
+        <Search size={32} aria-hidden="true" />
+        <h3>Nenhum imóvel com esses filtros</h3>
+        <p>Tente ajustar a busca ou fale com a equipe sobre o imóvel que procura.</p>
+        <div class="actions">
+          <a class="button secondary clear-empty" href="/propriedades">Limpar filtros</a>
+          <a class="button" href={whatsapp} target="_blank" rel="noopener noreferrer">Falar pelo WhatsApp</a>
+        </div>
+      </div>
+    </section>
+  </div>
+</Site>
+<script>
+  import { catalogHref, formatPrice, kinds, matchesSearch, parseSearch, places, sortListings, type ListingIndex, type Order, type Search } from '../../lib/catalog';
+
+  const search = parseSearch(new URLSearchParams(location.search));
+  const grid = document.querySelector('#results-grid')!;
+  const cards = [...grid.querySelectorAll<HTMLElement>('[data-listing]')].map((card) => ({
+    card, listing: JSON.parse(card.dataset.listing!) as ListingIndex,
+  }));
+  const filters = document.querySelector<HTMLElement>('.active-filters')!;
+  const selector = document.querySelector<HTMLSelectElement>('#ordenacao')!;
+  const empty = document.querySelector<HTMLElement>('.empty-state')!;
+  const results = document.querySelector('#results-title')!;
+  const clear = catalogHref({ finalidade: search.finalidade, ordenacao: search.ordenacao });
+  document.querySelector<HTMLAnchorElement>('.clear-empty')!.href = clear;
+  selector.value = search.ordenacao;
+  selector.addEventListener('change', () => location.assign(catalogHref({ ...search, ordenacao: selector.value as Order })));
+
+  let total = 0;
+  for (const { card, listing } of cards.sort((a, b) => sortListings(a.listing, b.listing, search.ordenacao))) {
+    card.hidden = !matchesSearch(listing, search);
+    if (!card.hidden) total++;
+    const link = card.querySelector<HTMLAnchorElement>('[data-detail-link]')!;
+    const query = new URL(catalogHref(search), location.origin).search.slice(1);
+    link.href = `${link.dataset.detailLink}?${new URLSearchParams({ voltar: query })}`;
+    grid.append(card);
+  }
+  results.textContent = total === 1 ? '1 imóvel encontrado' : `${total} imóveis encontrados`;
+  empty.hidden = total > 0;
+
+  const labels: [keyof Search, string | undefined][] = [
+    ['localidade', search.localidade ? places[search.localidade] : undefined],
+    ['tipo', search.tipo ? kinds[search.tipo] : undefined],
+    ['precoMin', search.precoMin === undefined ? undefined : `De ${formatPrice(search.precoMin)}`],
+    ['precoMax', search.precoMax === undefined ? undefined : `Até ${formatPrice(search.precoMax)}`],
+  ];
+  for (const [key, label] of labels) {
+    if (!label) continue;
+    const link = document.createElement('a');
+    link.href = catalogHref({ ...search, [key]: undefined });
+    link.textContent = `${label} ×`;
+    link.setAttribute('aria-label', `Remover filtro ${label}`);
+    filters.append(link);
+  }
+  if (filters.childElementCount) {
+    const clearLink = document.createElement('a');
+    clearLink.href = clear;
+    clearLink.textContent = 'Limpar filtros';
+    clearLink.className = 'clear-filters';
+    filters.append(clearLink);
+    filters.hidden = false;
+  }
+  delete document.documentElement.dataset.catalog;
+</script>
